@@ -1,0 +1,15 @@
+# Installed by setup.sh (Pawn, lichess-bot, their venvs, the rendered config)
+.deps/
+# Per-run output: game logs, opponent lists
+runs/
+*.log
+opponents*.txt
+lichess_bot_auto_logs/
+# Secrets: never commit the Lichess token
+.lichess-bot-token
+*.token
+.env
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
