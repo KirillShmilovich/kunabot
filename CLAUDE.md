@@ -40,8 +40,9 @@ public repo are public; GitHub masks the token in them.
 ## Token (secret)
 
 - In GitHub: the repository secret `LICHESS_BOT_TOKEN` (KunaBot's Lichess API token, `bot:play` scope).
-  Only the workflow can read it; Claude sessions cannot. To replace it: repo Settings → Secrets and variables
-  → Actions.
+  Only the workflow can read it. Claude sessions can neither read nor set it: the session's GitHub connection
+  blocks Actions secrets and repository settings (visibility etc.), so the owner changes those, in repo
+  Settings → Secrets and variables → Actions. Starting, watching and cancelling runs does work.
 - For running in a Claude session instead: the `LICHESS_BOT_TOKEN` environment variable, or the file
   `$LICHESS_BOT_TOKEN_FILE` (default `~/.lichess-bot-token`, chmod 600). If neither exists, use the workflow.
 - Never print it, echo it, put it in a logged command line, or commit it. `config/` holds `token: ""` on
