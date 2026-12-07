@@ -11,16 +11,24 @@ challenges KunaBot accepts. This repo is public: keep secrets and anything priva
 ## Running the bot: GitHub Actions (the normal way)
 
 The workflow `.github/workflows/kunabot.yml` runs the bot on a GitHub runner (free for this public repo).
-The owner starts it from the repo's Actions tab ("KunaBot" → "Run workflow"); Claude can start it too.
-Inputs:
+**Daily schedule:** every day at 08:23 UTC (`cron` in the workflow; GitHub often starts scheduled runs some
+minutes late) it runs `bot-games` with 100 games, 8 at a time, for at most 180 minutes: KunaBot's full daily
+allowance of bot games. 100 games take about an hour. If the allowance isn't back yet, challenge_bots.py waits
+when that is less than the time left, else stops and the run ends. To change or pause it: edit the cron line,
+or Actions tab → KunaBot → ⋯ → Disable workflow. GitHub disables schedules in a public repo after 60 days with
+no commits; any push (or "Enable workflow") restarts it.
 
-- `mode`: `available` (take the owner's casual challenges) or `bot-games` (also challenge other bots to rated
-  3+2 games, via build_opponents.py + challenge_bots.py).
-- `minutes` (1–330, default 120): time online. Then the bot takes no new games and gets up to 15 minutes to
-  finish the ones in progress (lichess-bot's `quit_after_all_games_finish`).
+**Manual runs:** the owner starts one from the repo's Actions tab ("KunaBot" → "Run workflow"); Claude can
+start one too. Inputs:
+
+- `mode`: `available` (take the owner's casual challenges) or `bot-games` (challenge other bots to rated
+  3+2 games, via build_opponents.py + challenge_bots.py, then stop once those games are over).
+- `minutes` (1–330, default 120): time online (for bot-games, the most). Then the bot takes no new games and
+  gets up to 15 minutes to finish the ones in progress (lichess-bot's `quit_after_all_games_finish`).
 - `games` (default 40) and `parallel` (default 8, max 10): bot-games only.
 
-Only one run at a time: the workflow's `concurrency` group makes a new run wait for the current one.
+The owner's casual challenges are accepted in both modes. Only one run at a time: the workflow's
+`concurrency` group makes a new run (manual or scheduled) wait for the current one.
 
 From a Claude session (the repo must be attached with push access; `gh auth status` may say the token is
 invalid, but `gh api` works through the session's GitHub connection):
@@ -87,9 +95,12 @@ Rated, bullet, classical, correspondence, variants and anyone else are declined 
    games in progress (`curl -s https://lichess.org/api/user/KunaBot` → `count.playing`). Stop a bot only when
    no game is in progress, or those games are lost on time.
 2. Games against kunakunakuna are casual only. Don't change `challenge.modes` without being asked.
-3. Lichess allows a bot **100 games against other bots per rolling 24 hours**. An HTTP 400 with
-   `ratelimit.key == "bot.vsBot.day"` means the *opponent* is at its limit (skip it); HTTP 429 means we are
-   rate limited (stop and wait a minute or more).
+3. Lichess allows a bot **100 games against other bots per window**: the window starts with its first bot
+   game and lasts 24 hours (lila `BotLimit`/`RateLimit`; not rolling). The daily schedule uses all 100, so
+   manual bot-games runs on the same day get none until the window ends. When challenging: HTTP 400 with
+   `ratelimit.key == "bot.vsBot.day"` = the *opponent* is at its limit (skip it); HTTP 429 = we are rate
+   limited, and with that key it is our own 100 (`ratelimit.seconds` says how long). challenge_bots.py waits if
+   that fits in `--max-minutes`, else stops. Otherwise, after a 429, wait at least a minute.
 4. One API request at a time, a few seconds apart (challenge_bots.py does this). No scraping.
 5. When a run is stopped early, cancel any challenge still open: `POST /api/challenge/{id}/cancel`.
 6. KunaBot is already a BOT account. Never pass `-u` (upgrade) to lichess-bot again.

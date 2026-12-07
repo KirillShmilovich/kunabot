@@ -11,9 +11,13 @@ It does two things:
 
 ## Run it
 
-**From GitHub (no setup):** Actions tab → **KunaBot** → **Run workflow**, then pick:
+**Every day, automatically:** at 08:23 UTC the workflow plays rated 3+2 games against other bots, up to
+KunaBot's 100 bot games a day (Lichess's limit), then stops. It usually takes about an hour.
 
-- **mode**: `available` takes your challenges; `bot-games` also challenges other bots to rated 3+2 games.
+**Whenever you like (no setup):** Actions tab → **KunaBot** → **Run workflow**, then pick:
+
+- **mode**: `available` takes your challenges; `bot-games` challenges other bots to rated 3+2 games and stops
+  when they're over (your challenges are taken in both modes).
 - **minutes**: how long it stays online (up to 330). Games in progress then get up to 15 minutes to finish.
 - **games**, **parallel**: for bot-games only.
 

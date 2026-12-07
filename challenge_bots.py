@@ -6,7 +6,8 @@ games started by these challenges arrive on its event stream and it plays them.
 Politeness rules built in:
   * one request at a time (Lichess API guidance), a few seconds apart;
   * at most --per-bot challenges per bot per run, and a bot that declines is not challenged again;
-  * stops on HTTP 429 (we are rate limited); skips a bot that has hit its own daily bot-game limit;
+  * on HTTP 429 (we are rate limited, e.g. at our own 100 bot games a day) waits as long as Lichess says if
+    that fits in --max-minutes, else stops; skips a bot that has hit its own daily bot-game limit;
   * a hard cap on challenges sent per run.
 
     .deps/lichess-bot/venv/bin/python challenge_bots.py --games 20 --parallel 10 --rated $(cat runs/opponents.txt)
@@ -67,7 +68,8 @@ class Challenger:
         return up
 
     def challenge(self, bot: str) -> str:
-        """Returns 'accepted:<gameId>', 'declined', 'no answer', 'unavailable (...)' or 'stop:<reason>'."""
+        """Returns 'accepted:<gameId>', 'declined', 'no answer', 'unavailable (...)' or 'wait:<seconds>:<key>:<msg>'
+        (HTTP 429: we are rate limited)."""
         time.sleep(self.a.gap)
         self.requests_sent += 1
         self.sent[bot] = self.sent.get(bot, 0) + 1
@@ -78,8 +80,14 @@ class Challenger:
         try:
             with self.s.post(f"{API}/api/challenge/{bot}", data=data, stream=True, timeout=(10, self.a.wait + 5)) as r:
                 body = r.text[:300] if r.status_code >= 400 else ""
-                if r.status_code == 429:  # we are rate limited (incl. our own daily bot-game limit)
-                    return f"stop:HTTP 429 {body}"
+                if r.status_code == 429:  # rate limited, e.g. our own 100 bot games per day (key bot.vsBot.day)
+                    try:
+                        j = json.loads(body)
+                    except ValueError:
+                        j = {}
+                    rl = j.get("ratelimit") or {}
+                    secs = rl.get("seconds") if isinstance(rl.get("seconds"), int) else 60
+                    return f"wait:{secs}:{rl.get('key', '')}:{j.get('error', body)}"
                 if r.status_code >= 400:  # 400 with bot.vsBot.day = the *opponent* hit its daily limit
                     try:
                         reason = json.loads(body).get("error", body)
@@ -108,6 +116,7 @@ class Challenger:
         log(f"plan: {self.a.games} {'rated' if self.a.rated else 'casual'} "
             f"{self.a.limit // 60}+{self.a.increment} games, up to {self.a.parallel} at once, from {len(bots)} bots")
         i = 0
+        limited = 0  # consecutive HTTP 429s
         t0 = time.time()
         while len(self.games) < self.a.games:
             if time.time() - t0 > self.a.max_minutes * 60:
@@ -134,14 +143,29 @@ class Challenger:
             bot = candidates[i % len(candidates)]
             i += 1
             res = self.challenge(bot)
+            if not res.startswith("wait:"):
+                limited = 0
             if res.startswith("accepted:"):
                 gid = res.split(":", 1)[1]
                 self.games.append((gid, bot))
                 self.started_at[gid] = time.time()
                 log(f"{bot}: accepted -> {API}/{gid}  ({len(self.games)}/{self.a.games} started)")
-            elif res.startswith("stop:"):
-                log(f"stopping: {res[5:]}")
-                break
+            elif res.startswith("wait:"):  # rate limited: wait it out if it fits in this run, else stop
+                secs, key, msg = res[5:].split(":", 2)
+                secs = int(secs)
+                self.sent[bot] -= 1  # the challenge was refused before reaching the bot
+                limited += 1
+                left = self.a.max_minutes * 60 - (time.time() - t0)
+                if key == "bot.vsBot.day":
+                    what = f"{self.a.me} has played its 100 bot games for now; more in {secs // 3600}h{secs % 3600 // 60:02d}m"
+                else:
+                    what = f"rate limited (HTTP 429: {msg[:120]})"
+                if secs + 30 > left or limited > 5:
+                    log(f"stopping: {what}")
+                    break
+                log(f"{what}; waiting")
+                time.sleep(secs + 30 if key == "bot.vsBot.day" else max(secs, 60))  # Lichess: wait at least a minute
+                continue
             else:
                 self.declined.add(bot.lower())
                 log(f"{bot}: {res}; won't challenge again this run")

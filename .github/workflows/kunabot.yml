@@ -1,8 +1,11 @@
-# Start KunaBot: Actions tab -> "KunaBot" -> "Run workflow".
-# Needs the repository secret LICHESS_BOT_TOKEN (KunaBot's Lichess API token, bot:play scope).
+# KunaBot on GitHub Actions. Needs the repository secret LICHESS_BOT_TOKEN (KunaBot's Lichess token, bot:play).
+#  - Daily: rated games against other bots, using KunaBot's 100 bot games a day (Lichess's limit).
+#  - Any time: Actions tab -> "KunaBot" -> "Run workflow".
 name: KunaBot
 
 on:
+  schedule:
+    - cron: "23 8 * * *"  # every day at 08:23 UTC; bots near their own daily limits are fewer in the morning (UTC)
   workflow_dispatch:
     inputs:
       mode:
@@ -11,7 +14,7 @@ on:
         options: [available, bot-games]
         default: available
       minutes:
-        description: "Minutes online (1-330). Games in progress then get up to 15 more minutes to finish."
+        description: "Minutes online (1-330; bot-games stops sooner once its games are over). Games in progress then get up to 15 more minutes."
         type: number
         default: 120
       games:
@@ -46,9 +49,10 @@ jobs:
       - name: Run KunaBot
         env:
           LICHESS_BOT_TOKEN: ${{ secrets.LICHESS_BOT_TOKEN }}
-          MODE: ${{ inputs.mode }}
-          MINUTES: ${{ inputs.minutes }}
-          GAMES: ${{ inputs.games }}
-          PARALLEL: ${{ inputs.parallel }}
+          # Scheduled runs have no inputs: they use the daily settings after the ||.
+          MODE: ${{ inputs.mode || 'bot-games' }}
+          MINUTES: ${{ inputs.minutes || '180' }}
+          GAMES: ${{ inputs.games || '100' }}
+          PARALLEL: ${{ inputs.parallel || '8' }}
           COLUMNS: "160"
         run: ./run_timed.sh

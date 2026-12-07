@@ -2,8 +2,10 @@
 # Run KunaBot for a set time, then stop once its games have finished. The GitHub Actions workflow
 # (.github/workflows/kunabot.yml) runs this; it also works in a shell. Settings, from the environment:
 #   MODE=available   take the owner's casual challenges (filter in config/config.template.yml)
-#   MODE=bot-games   also challenge other bots to rated games (build_opponents.py + challenge_bots.py)
-#   MINUTES (1-330, default 120), GAMES (bot-games: 1-100, default 40), PARALLEL (bot-games: 1-10, default 8)
+#   MODE=bot-games   challenge other bots to rated games (build_opponents.py + challenge_bots.py) and stop
+#                    once they are over; the owner's challenges are taken meanwhile too
+#   MINUTES (1-330, default 120): time online (bot-games: the most), GAMES (bot-games: 1-100, default 40),
+#   PARALLEL (bot-games: 1-10, default 8)
 # Token: LICHESS_BOT_TOKEN, as for run_bot.sh. Needs ./setup.sh first.
 set -euo pipefail
 
@@ -51,12 +53,13 @@ if [ "$MODE" = bot-games ]; then
   "$PY" "$REPO/build_opponents.py" > "$REPO/runs/opponents.txt" || true
   if [ -s "$REPO/runs/opponents.txt" ]; then
     # shellcheck disable=SC2046
-    "$PY" "$REPO/challenge_bots.py" --rated --games "$GAMES" --parallel "$PARALLEL" --per-bot 2 --wait 8 \
+    "$PY" "$REPO/challenge_bots.py" --rated --games "$GAMES" --parallel "$PARALLEL" --per-bot 3 --wait 8 \
       --max-challenges $(( GAMES * 3 )) --max-minutes "$WINDOW" $(cat "$REPO/runs/opponents.txt") \
-      || echo "warning: challenge_bots.py stopped with an error; the bot stays online"
+      || echo "warning: challenge_bots.py stopped with an error"
   else
-    echo "warning: no opponents found; the bot stays online for your challenges"
+    echo "warning: no opponents found"
   fi
+  exit 0  # bot games over: stop (the EXIT trap lets any game in progress finish)
 fi
 
 while (( $(date +%s) < END )); do
