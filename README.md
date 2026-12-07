@@ -9,27 +9,31 @@ It does two things:
 1. **Plays the owner.** It accepts challenges only from `kunakunakuna`: Standard, casual, blitz or rapid.
 2. **Plays other bots, rated.** `challenge_bots.py` challenges bots near its rating, many games at once.
 
-## Quick start
+## Run it
+
+**From GitHub (no setup):** Actions tab → **KunaBot** → **Run workflow**, then pick:
+
+- **mode**: `available` takes your challenges; `bot-games` also challenges other bots to rated 3+2 games.
+- **minutes**: how long it stays online (up to 330). Games in progress then get up to 15 minutes to finish.
+- **games**, **parallel**: for bot-games only.
+
+It needs the repository secret `LICHESS_BOT_TOKEN` (Settings → Secrets and variables → Actions). Only one run
+goes at a time; a second waits for the first.
+
+When it's online, challenge KunaBot from `kunakunakuna`: on its profile, **Challenge to a game** → Standard,
+a blitz or rapid clock, **Casual**.
+
+**On a Linux machine or an Apple-silicon Mac:**
 
 ```bash
 ./setup.sh                                   # clone Pawn + lichess-bot (pinned) into .deps/, build venvs, self-test
-export LICHESS_BOT_TOKEN=...                 # KunaBot's token, bot:play scope (or put it in ~/.lichess-bot-token)
-./run_bot.sh                                 # connect and wait for challenges
-```
-
-Then challenge KunaBot from the owner's account: on its profile, **Challenge to a game** → Standard,
-a blitz or rapid clock, **Casual**.
-
-Rated games against other bots, with the bot running:
-
-```bash
-mkdir -p runs
-.deps/lichess-bot/venv/bin/python build_opponents.py > runs/opponents.txt
-.deps/lichess-bot/venv/bin/python challenge_bots.py --rated --games 20 --parallel 10 $(cat runs/opponents.txt)
+export LICHESS_BOT_TOKEN=...                 # or put it in ~/.lichess-bot-token (chmod 600)
+./run_bot.sh                                 # online until you stop it (Ctrl-C)
+MODE=bot-games MINUTES=60 ./run_timed.sh     # or: what the workflow runs
 ```
 
 [CLAUDE.md](CLAUDE.md) has the full operating notes and guardrails (Lichess's 100 bot games a day limit, one
-lichess-bot process at a time, and so on).
+bot instance at a time, and so on).
 
 ## Files
 
@@ -37,7 +41,9 @@ lichess-bot process at a time, and so on).
 |---|---|
 | `engine/pawn_uci.py` | UCI wrapper around Pawn: uses the full move history; `AvoidRepetition` option (on) |
 | `config/config.template.yml` | lichess-bot config: challenge filter, engine, no matchmaking |
-| `setup.sh` / `run_bot.sh` | install / start |
+| `.github/workflows/kunabot.yml` | the GitHub Actions workflow |
+| `run_timed.sh` | runs the bot for a set time, optionally challenging bots, then stops once games finish |
+| `setup.sh` / `run_bot.sh` | install / start with no time limit |
 | `challenge_bots.py` | challenges bots politely (one request at a time, skips refusers, cancels unanswered challenges) |
 | `build_opponents.py` | lists online bots near KunaBot's rating |
 | `tests/` | offline checks: UCI self-test, repetition filter, a full game through lichess-bot's test harness |
@@ -45,9 +51,9 @@ lichess-bot process at a time, and so on).
 
 ## Token
 
-The token is never in this repo. `run_bot.sh` and `challenge_bots.py` read `LICHESS_BOT_TOKEN`, or the file
-named by `LICHESS_BOT_TOKEN_FILE` (default `~/.lichess-bot-token`). In a Claude Code cloud environment, set
-`LICHESS_BOT_TOKEN` in the environment's settings.
+The token is never in this repo. On GitHub it is the repository secret `LICHESS_BOT_TOKEN`. Elsewhere,
+`run_bot.sh`, `run_timed.sh` and `challenge_bots.py` read the `LICHESS_BOT_TOKEN` environment variable, or the
+file named by `LICHESS_BOT_TOKEN_FILE` (default `~/.lichess-bot-token`).
 
 ## Credits
 

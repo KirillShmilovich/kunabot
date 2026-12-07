@@ -1,0 +1,54 @@
+# Start KunaBot: Actions tab -> "KunaBot" -> "Run workflow".
+# Needs the repository secret LICHESS_BOT_TOKEN (KunaBot's Lichess API token, bot:play scope).
+name: KunaBot
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "available: take your casual challenges. bot-games: also play rated games against other bots."
+        type: choice
+        options: [available, bot-games]
+        default: available
+      minutes:
+        description: "Minutes online (1-330). Games in progress then get up to 15 more minutes to finish."
+        type: number
+        default: 120
+      games:
+        description: "bot-games only: rated games to start (Lichess allows 100 bot-vs-bot games per 24 hours)"
+        type: number
+        default: 40
+      parallel:
+        description: "bot-games only: games at once (1-10)"
+        type: number
+        default: 8
+
+# Only one KunaBot at a time: a new run waits until the running one has finished.
+concurrency:
+  group: kunabot
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  bot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.11.32"
+          enable-cache: false
+      - name: Set up Pawn and lichess-bot
+        run: ./setup.sh
+      - name: Run KunaBot
+        env:
+          LICHESS_BOT_TOKEN: ${{ secrets.LICHESS_BOT_TOKEN }}
+          MODE: ${{ inputs.mode }}
+          MINUTES: ${{ inputs.minutes }}
+          GAMES: ${{ inputs.games }}
+          PARALLEL: ${{ inputs.parallel }}
+          COLUMNS: "160"
+        run: ./run_timed.sh
