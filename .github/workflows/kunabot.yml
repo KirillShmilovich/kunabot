@@ -5,7 +5,7 @@ name: KunaBot
 
 on:
   schedule:
-    - cron: "23 8 * * *"  # every day at 08:23 UTC; bots near their own daily limits are fewer in the morning (UTC)
+    - cron: "47 22 * * *"  # every day at 22:47 UTC, just after KunaBot's 24-hour Lichess window reopens (~22:35)
   workflow_dispatch:
     inputs:
       mode:

@@ -11,8 +11,8 @@ challenges KunaBot accepts. This repo is public: keep secrets and anything priva
 ## Running the bot: GitHub Actions (the normal way)
 
 The workflow `.github/workflows/kunabot.yml` runs the bot on a GitHub runner (free for this public repo).
-**Daily schedule:** every day at 08:23 UTC (`cron` in the workflow; GitHub often starts scheduled runs some
-minutes late) it runs `bot-games` with 100 games, 8 at a time, for at most 180 minutes: KunaBot's full daily
+**Daily schedule:** every day at 22:47 UTC (`cron` in the workflow; GitHub often starts scheduled runs some
+minutes late), just after KunaBot's bot-game window reopens, it runs `bot-games` with 100 games, 8 at a time, for at most 180 minutes: KunaBot's full daily
 allowance of bot games. 100 games take about an hour. If the allowance isn't back yet, challenge_bots.py waits
 when that is less than the time left, else stops and the run ends. To change or pause it: edit the cron line,
 or Actions tab → KunaBot → ⋯ → Disable workflow. GitHub disables schedules in a public repo after 60 days with
