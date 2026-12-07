@@ -45,8 +45,9 @@ challenges KunaBot from kunakunakuna: Standard, **Casual**, blitz or rapid (e.g.
 Rated, bullet, classical, correspondence, variants and anyone else are declined automatically (see
 `config/config.template.yml`).
 
-Background tasks in the cloud session stop after about 2 hours. When one stops, check that no game is in
-progress (step 1 under Guardrails), then start it again.
+Start it as a background task with the longest timeout (`timeout: 7200000`, 2 hours): without one, a
+background task is stopped after 30 minutes. When it stops, check that no game is in progress
+(step 1 under Guardrails), then start it again. Use the same timeout for a long challenge_bots.py run.
 
 ## Mode 2: rated games against other bots
 
