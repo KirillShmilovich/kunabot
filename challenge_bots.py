@@ -7,7 +7,7 @@ Politeness rules built in:
   * one request at a time (Lichess API guidance), a few seconds apart;
   * at most --per-bot challenges per bot per run, and a bot that declines is not challenged again;
   * on HTTP 429 (we are rate limited, e.g. at our own 100 bot games a day) waits as long as Lichess says if
-    that fits in --max-minutes, else stops; skips a bot that has hit its own daily bot-game limit;
+    that leaves 30 minutes of --max-minutes to play, else stops; skips a bot at its own daily bot-game limit;
   * a hard cap on challenges sent per run.
 
     .deps/lichess-bot/venv/bin/python challenge_bots.py --games 20 --parallel 10 --rated $(cat runs/opponents.txt)
@@ -20,7 +20,7 @@ import json
 import os
 import sys
 import time
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 import requests
 
@@ -156,11 +156,15 @@ class Challenger:
                 self.sent[bot] -= 1  # the challenge was refused before reaching the bot
                 limited += 1
                 left = self.a.max_minutes * 60 - (time.time() - t0)
+                reserve = 0
                 if key == "bot.vsBot.day":
-                    what = f"{self.a.me} has played its 100 bot games for now; more in {secs // 3600}h{secs % 3600 // 60:02d}m"
+                    back = datetime.now(timezone.utc) + timedelta(seconds=secs)
+                    what = (f"{self.a.me} has played its 100 bot games for now; more in "
+                            f"{secs // 3600}h{secs % 3600 // 60:02d}m (at {back:%H:%M} UTC)")
+                    reserve = 30 * 60  # after waiting, keep at least 30 minutes to play
                 else:
                     what = f"rate limited (HTTP 429: {msg[:120]})"
-                if secs + 30 > left or limited > 5:
+                if secs + 30 + reserve > left or limited > 5:
                     log(f"stopping: {what}")
                     break
                 log(f"{what}; waiting")

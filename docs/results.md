@@ -26,3 +26,17 @@ up to 10 games at once.
 Takeaways: opponents within about ±250 of KunaBot's rating give useful games; build_opponents.py sorts by
 closeness to the current rating for that reason. Pawn has no search, so it loses to tactics and mating
 attacks against stronger engines rather than on time.
+
+## 2026-12-08: first scheduled run
+
+GitHub started the scheduled run 9 hours late (07:52 UTC instead of 22:47), which is why the schedule now
+tries every 2 hours. The run itself: **100 rated 3+2 games in 46 minutes, +49 =16 −35**, against 55 bots
+(at most 3 games each). Endings: 83 mate, 16 draws (13 draw + 3 stalemate), 1 resignation; no timeouts or
+aborts. 44 challenges were declined or unanswered. Blitz rating 1631 → 1668.
+
+| Opponent blitz rating | Score |
+|---|---|
+| 1200–1399 | 89% (23 games) |
+| 1400–1599 | 72% (25) |
+| 1600–1799 | 38% (39) |
+| 1800–1999 | 27% (13) |

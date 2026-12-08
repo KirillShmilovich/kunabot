@@ -1,11 +1,15 @@
 # KunaBot on GitHub Actions. Needs the repository secret LICHESS_BOT_TOKEN (KunaBot's Lichess token, bot:play).
-#  - Daily: rated games against other bots, using KunaBot's 100 bot games a day (Lichess's limit).
+#  - Scheduled: rated games against other bots, using KunaBot's 100 bot games a day (Lichess's limit).
 #  - Any time: Actions tab -> "KunaBot" -> "Run workflow".
 name: KunaBot
 
 on:
   schedule:
-    - cron: "47 22 * * *"  # every day at 22:47 UTC, just after KunaBot's 24-hour Lichess window reopens (~22:35)
+    # Every 2 hours. Lichess gives a bot 100 bot games per 24-hour window, from its first game. A run plays them
+    # when they are available, waits for them if they're back within ~2 h (staying online meanwhile), and
+    # otherwise ends in about a minute. A once-a-day schedule could lose a whole day whenever GitHub starts
+    # it late (it once started 9 hours late), because the window moves with the first game.
+    - cron: "47 */2 * * *"
   workflow_dispatch:
     inputs:
       mode:

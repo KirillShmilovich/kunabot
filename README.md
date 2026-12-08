@@ -11,8 +11,10 @@ It does two things:
 
 ## Run it
 
-**Every day, automatically:** at 22:47 UTC the workflow plays rated 3+2 games against other bots, up to
-KunaBot's 100 bot games a day (Lichess's limit), then stops. It usually takes about an hour.
+**Every day, automatically:** the workflow plays KunaBot's 100 rated bot games a day (Lichess's limit) as
+soon as they're available: 3+2 games against bots near its rating, about 45 minutes in all. A scheduled run
+checks every 2 hours; when the games aren't available yet it ends in about a minute (or, if they're back
+within 2 hours, waits online for them, and you can challenge KunaBot meanwhile).
 
 **Whenever you like (no setup):** Actions tab → **KunaBot** → **Run workflow**, then pick:
 

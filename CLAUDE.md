@@ -11,12 +11,14 @@ challenges KunaBot accepts. This repo is public: keep secrets and anything priva
 ## Running the bot: GitHub Actions (the normal way)
 
 The workflow `.github/workflows/kunabot.yml` runs the bot on a GitHub runner (free for this public repo).
-**Daily schedule:** every day at 22:47 UTC (`cron` in the workflow; GitHub often starts scheduled runs some
-minutes late), just after KunaBot's bot-game window reopens, it runs `bot-games` with 100 games, 8 at a time, for at most 180 minutes: KunaBot's full daily
-allowance of bot games. 100 games take about an hour. If the allowance isn't back yet, challenge_bots.py waits
-when that is less than the time left, else stops and the run ends. To change or pause it: edit the cron line,
-or Actions tab → KunaBot → ⋯ → Disable workflow. GitHub disables schedules in a public repo after 60 days with
-no commits; any push (or "Enable workflow") restarts it.
+**Schedule:** every 2 hours at :47 (`cron` in the workflow) a run in `bot-games` mode (100 games, 8 at a time,
+at most 180 minutes) tries to use KunaBot's 100 bot games. If they are available it plays them (about 45
+minutes). If they come back within about 2 hours (Lichess's 429 says when), it waits online, then plays.
+Otherwise it ends in about a minute, so most scheduled runs are short. One play-through a day, whenever the
+window reopens. Why not once a day: GitHub can start scheduled runs hours late (the first one was 9 hours
+late), and since the window starts with the first game, a late run pushes the next window past the next
+day's attempt. To pause: Actions tab → KunaBot → ⋯ → Disable workflow. GitHub disables schedules in a public
+repo after 60 days with no commits; any push (or "Enable workflow") restarts it.
 
 **Manual runs:** the owner starts one from the repo's Actions tab ("KunaBot" → "Run workflow"); Claude can
 start one too. Inputs:
@@ -96,8 +98,8 @@ Rated, bullet, classical, correspondence, variants and anyone else are declined 
    no game is in progress, or those games are lost on time.
 2. Games against kunakunakuna are casual only. Don't change `challenge.modes` without being asked.
 3. Lichess allows a bot **100 games against other bots per window**: the window starts with its first bot
-   game and lasts 24 hours (lila `BotLimit`/`RateLimit`; not rolling). The daily schedule uses all 100, so
-   manual bot-games runs on the same day get none until the window ends. When challenging: HTTP 400 with
+   game and lasts 24 hours (lila `BotLimit`/`RateLimit`; not rolling). The schedule uses all 100 as soon as
+   they are available, so manual bot-games runs get none unless the schedule is disabled. When challenging: HTTP 400 with
    `ratelimit.key == "bot.vsBot.day"` = the *opponent* is at its limit (skip it); HTTP 429 = we are rate
    limited, and with that key it is our own 100 (`ratelimit.seconds` says how long). challenge_bots.py waits if
    that fits in `--max-minutes`, else stops. Otherwise, after a 429, wait at least a minute.
@@ -124,5 +126,5 @@ Rated, bullet, classical, correspondence, variants and anyone else are declined 
 
 ## Status
 
-As of 2026-12-06: blitz 1644 after 90 rated blitz games (98 rated in all). Pawn beats bots rated up to about
-1600 and loses to 1800+. Details in docs/results.md.
+As of 2026-12-08: blitz 1668 after 182 rated blitz games (200 rated in all). Pawn scores well against bots
+rated below 1600, about 40% against 1600-1799 and about 25% against 1800+. Details in docs/results.md.
