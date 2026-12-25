@@ -31,6 +31,8 @@ echo "== lichess-bot environment"
 [ -x "$DEPS/lichess-bot/venv/bin/python" ] || uv venv -q "$DEPS/lichess-bot/venv"
 uv pip install -q --python "$DEPS/lichess-bot/venv/bin/python" -r "$DEPS/lichess-bot/requirements.txt" pytest
 
+mkdir -p "$DEPS/lichess-bot/lichess_bot_auto_logs"  # it keeps takeback counts here, but only makes the folder when auto-logging
+
 echo "== config"
 sed -e "s|__REPO__|$REPO|g" -e "s|__DEPS__|$DEPS|g" "$REPO/config/config.template.yml" > "$DEPS/config.yml"
 # The always-on service (install_service.sh): on a lost connection, reconnect and resume games instead of waiting for them to end.

@@ -7,6 +7,7 @@ import logging, os, random, threading
 from pathlib import Path
 from collections import Counter, defaultdict
 from multiprocessing import Manager
+from types import SimpleNamespace
 import chess
 import test_bot.lichess
 from lib import config, lichess_bot, model
@@ -66,6 +67,15 @@ def test_challenge_filter():
     for label, ((ok, reason), want) in cases.items():
         print(f"  {label:32s} -> {'accept' if ok else 'decline (' + reason + ')'}")
         assert ok == want, label
+
+
+def test_takebacks():
+    assert load_cfg().max_takebacks_accepted == 5
+    game = SimpleNamespace(id="testgame", state={"status": "mate"})
+    lichess_bot.record_takeback(game, 3)  # fails if setup.sh didn't make the folder
+    assert lichess_bot.read_takeback_record(game) == 3
+    lichess_bot.delete_takeback_record(game)
+    assert lichess_bot.read_takeback_record(game) == 0
 
 
 def random_white(move_queue, board_queue, clock_queue, results):

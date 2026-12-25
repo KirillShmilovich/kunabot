@@ -20,7 +20,8 @@ On a Linux machine that stays on, with [uv](https://docs.astral.sh/uv/) installe
 journalctl --user -u kunabot -u kunabot-games -f       # watch it
 ```
 
-Then challenge KunaBot from `kunakunakuna`: on its profile, **Challenge to a game** → Standard, any clock, **Casual**.
+Then challenge KunaBot from `kunakunakuna`: on its profile, **Challenge to a game** → Standard, any clock, **Casual**. It accepts up to 5
+takebacks a game.
 
 To run it by hand (Linux or an Apple-silicon Mac):
 

@@ -79,6 +79,10 @@ Challenge KunaBot from kunakunakuna at any time: Standard, **Casual**, any clock
 unlimited (moves in those can take several minutes: lichess-bot looks in on them every 5 minutes). Rated, UltraBullet (bots
 may not play it), variants and anyone else are declined automatically (see `config/config.template.yml`).
 
+Takebacks: up to 5 per game (`max_takebacks_accepted`), casual games only. Lichess enforces the second part through KunaBot's
+account preference `takeback` = 2 (1 never, 2 casual only, 3 always; `POST /api/account/preferences/takeback`, needs
+`preference:write`). Don't set it to 3: other bots could then take moves back in rated games.
+
 ## Guardrails
 
 1. **Never run two lichess-bot instances for KunaBot**, e.g. the service and a workflow run at once. Before starting one,
