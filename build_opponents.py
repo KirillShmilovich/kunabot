@@ -15,6 +15,8 @@ import sys
 
 import requests
 
+import lichess_http
+
 API = "https://lichess.org"
 
 
@@ -33,9 +35,8 @@ def main() -> None:
     for path in a.exclude_logs:
         skip |= {m.lower() for m in re.findall(r"^\[[\d:]+\] (\S+): (?!accepted)", open(path).read(), re.M)}
 
-    me = requests.get(f"{API}/api/user/{a.me}", timeout=20).json()["perfs"]["blitz"]["rating"]
-    r = requests.get(f"{API}/api/bot/online", params={"nb": 300}, timeout=60)
-    r.raise_for_status()
+    me = lichess_http.get(requests, f"{API}/api/user/{a.me}", timeout=20).json()["perfs"]["blitz"]["rating"]
+    r = lichess_http.get(requests, f"{API}/api/bot/online", as_json=False, params={"nb": 300}, timeout=60)
     rows = []
     for b in map(json.loads, r.text.splitlines()):
         p = b.get("perfs", {}).get("blitz", {})

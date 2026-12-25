@@ -11,10 +11,12 @@ It does two things:
 
 ## Run it
 
-**Every day, automatically:** the workflow plays KunaBot's 100 rated bot games a day (Lichess's limit) as
-soon as they're available: 3+2 games against bots near its rating, about 45 minutes in all. A scheduled run
-checks every 2 hours; when the games aren't available yet it ends in about a minute (or, if they're back
-within 2 hours, waits online for them, and you can challenge KunaBot meanwhile).
+**When you challenge it:** a small Cloudflare Worker ([watcher/](watcher/worker.js)) checks every minute for a challenge
+from `kunakunakuna` and starts the bot. Send a Standard, **Casual**, blitz or rapid challenge and keep the page open;
+KunaBot answers in about 20-90 seconds, then stays online for 30 minutes.
+
+**Every day, automatically:** KunaBot plays its 100 rated bot games a day (Lichess's limit): 3+2 games against bots near
+its rating, about 45 minutes in all. The watcher starts them on time; GitHub's own schedule is the backup.
 
 **Whenever you like (no setup):** Actions tab → **KunaBot** → **Run workflow**, then pick:
 
@@ -52,6 +54,7 @@ bot instance at a time, and so on).
 | `setup.sh` / `run_bot.sh` | install / start with no time limit |
 | `challenge_bots.py` | challenges bots politely (one request at a time, skips refusers, cancels unanswered challenges) |
 | `build_opponents.py` | lists online bots near KunaBot's rating |
+| `watcher/` | Cloudflare Worker that starts the bot for your challenges and the daily games |
 | `tests/` | offline checks: UCI self-test, repetition filter, a full game through lichess-bot's test harness |
 | `docs/results.md` | results so far |
 

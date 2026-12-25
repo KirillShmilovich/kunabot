@@ -40,3 +40,17 @@ aborts. 44 challenges were declined or unanswered. Blitz rating 1631 → 1668.
 | 1400–1599 | 72% (25) |
 | 1600–1799 | 38% (39) |
 | 1800–1999 | 27% (13) |
+
+## 2026-12-08 to 2026-12-24: daily games
+
+1,498 rated 3+2 games in 17 days (about 89 a day of a possible 100; GitHub started runs hours late). Of the 1,477 with
+a recorded result: **+631 =199 −647**. Blitz went from a high of about 1670 to 1583, mostly between 1530 and 1620 since
+12 December. No bot games were lost to errors, but three runs hit a failed Lichess request (retried since 25 December).
+
+| Opponent blitz rating | Score |
+|---|---|
+| 1200–1399 | 87% (293 games) |
+| 1400–1599 | 63% (447) |
+| 1600–1799 | 34% (457) |
+| 1800–1999 | 10% (258) |
+| 2000+ | 0% (11) |

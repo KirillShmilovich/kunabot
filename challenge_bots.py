@@ -24,6 +24,8 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 
+import lichess_http
+
 API = "https://lichess.org"
 
 
@@ -52,7 +54,7 @@ class Challenger:
 
     def get(self, path: str, **kw) -> requests.Response:
         time.sleep(self.a.gap)  # one request at a time, spaced out
-        return self.s.get(API + path, timeout=20, **kw)
+        return lichess_http.get(self.s, API + path, timeout=20, **kw)
 
     def playing(self) -> list[str]:
         r = self.get("/api/account/playing", params={"nb": 50})
@@ -102,11 +104,14 @@ class Challenger:
                             return f"accepted:{cid}" if msg["done"] == "accepted" else msg["done"]
                     if time.time() > deadline:
                         break
-        except (requests.exceptions.ReadTimeout, requests.exceptions.ConnectionError):
-            pass  # a read timeout on the open stream surfaces as ConnectionError
+        except requests.exceptions.RequestException:
+            pass  # no answer in time, or the stream was cut off
         if cid:  # closing the stream does not reliably cancel it, so cancel explicitly
             time.sleep(self.a.gap)
-            self.s.post(f"{API}/api/challenge/{cid}/cancel", timeout=20)
+            try:
+                self.s.post(f"{API}/api/challenge/{cid}/cancel", timeout=20)
+            except requests.exceptions.RequestException:
+                pass  # it expires by itself
             if cid in self.playing():  # accepted in the last moment
                 return f"accepted:{cid}"
         return "no answer"

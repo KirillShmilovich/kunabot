@@ -2,6 +2,7 @@
 #  - Scheduled: rated games against other bots, using KunaBot's 100 bot games a day (Lichess's limit).
 #  - Any time: Actions tab -> "KunaBot" -> "Run workflow".
 name: KunaBot
+run-name: ${{ inputs.mode || 'bot-games' }}  # the watcher (watcher/worker.js) reads this
 
 on:
   schedule:
