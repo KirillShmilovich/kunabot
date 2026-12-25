@@ -11,6 +11,7 @@ challenges KunaBot accepts. This repo is public: keep secrets and anything priva
 ## Running the bot: GitHub Actions (the normal way)
 
 The workflow `.github/workflows/kunabot.yml` runs the bot on a GitHub runner (free for this public repo).
+
 **Watcher (`watcher/worker.js`):** a Cloudflare Worker, `kunabot-watcher`, in the owner's Cloudflare account. It runs
 every minute and starts this workflow:
 
