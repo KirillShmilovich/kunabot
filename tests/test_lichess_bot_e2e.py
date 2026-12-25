@@ -25,10 +25,10 @@ def load_cfg():
     return config.Configuration(cfg.config)
 
 
-def challenge(name=None, rated=False, variant="standard", speed="blitz", limit=300, inc=3, title=None):
+def challenge(name=None, rated=False, variant="standard", speed="blitz", limit=300, inc=3, title=None, tc=None):
     name = name or ME
     return {"id": "c1", "rated": rated, "variant": {"key": variant}, "perf": {"name": speed}, "speed": speed,
-            "timeControl": {"type": "clock", "limit": limit, "increment": inc},
+            "timeControl": tc or {"type": "clock", "limit": limit, "increment": inc},
             "challenger": {"name": name, "id": name.lower(), "title": title, "rating": 1500},
             "destUser": {"name": "PawnBot", "id": "pawnbot", "title": "BOT"},
             "color": "random", "finalColor": "white"}
@@ -39,7 +39,9 @@ def test_challenge_filter():
     assert cfg.engine.protocol == "uci" and not cfg.engine.ponder
     assert cfg.engine.uci_options.config == {"AvoidRepetition": True}
     assert cfg.challenge.modes == ["casual"] and cfg.challenge.variants == ["standard"]
-    assert cfg.challenge.time_controls == ["blitz", "rapid"] and not cfg.matchmaking.allow_matchmaking
+    assert cfg.challenge.time_controls == ["bullet", "blitz", "rapid", "classical", "correspondence"]
+    assert not cfg.matchmaking.allow_matchmaking
+    assert cfg.abort_time > cfg.correspondence.disconnect_time  # or slow first moves abort correspondence games
     profile = {"username": "PawnBot", "perfs": {}}
     def check(**kw):
         c = model.Challenge(challenge(**kw), profile)
@@ -48,8 +50,14 @@ def test_challenge_filter():
         "you, casual 5+3 blitz":            (check(), True),
         "you, casual 15+10 rapid":          (check(speed="rapid", limit=900, inc=10), True),
         "you, RATED blitz":                 (check(rated=True), False),
-        "you, bullet 1+0":                  (check(speed="bullet", limit=60, inc=0), False),
-        "you, classical 30+20":             (check(speed="classical", limit=1800, inc=20), False),
+        "you, bullet 1+0":                  (check(speed="bullet", limit=60, inc=0), True),
+        "you, classical 30+20":             (check(speed="classical", limit=1800, inc=20), True),
+        "you, longest clock 180+180":       (check(speed="classical", limit=10800, inc=180), True),
+        "you, correspondence 3 days":       (check(speed="correspondence", tc={"type": "correspondence", "daysPerTurn": 3}), True),
+        "you, unlimited":                   (check(speed="correspondence", tc={"type": "unlimited"}), True),
+        "you, ultrabullet (not for bots)":  (check(speed="ultraBullet", limit=15, inc=0), False),
+        "you, RATED bullet":                (check(rated=True, speed="bullet", limit=60, inc=0), False),
+        "someone else, casual bullet":      (check(name="Stranger", speed="bullet", limit=60, inc=0), False),
         "you, chess960":                    (check(variant="chess960"), False),
         "someone else, casual blitz":       (check(name="Stranger"), False),
         "your name, different case":        (check(name=ME.upper()), False),

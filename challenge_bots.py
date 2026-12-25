@@ -9,6 +9,8 @@ Politeness rules built in:
   * on HTTP 429 (we are rate limited, e.g. at our own 100 bot games a day) waits as long as Lichess says if
     that leaves 30 minutes of --max-minutes to play, else stops; skips a bot at its own daily bot-game limit;
   * a hard cap on challenges sent per run.
+It sends nothing while our own bot is offline (nobody would play the game), and games against --owner don't count
+towards --parallel.
 
     .deps/lichess-bot/venv/bin/python challenge_bots.py --games 20 --parallel 10 --rated $(cat runs/opponents.txt)
 
@@ -57,9 +59,11 @@ class Challenger:
         return lichess_http.get(self.s, API + path, timeout=20, **kw)
 
     def playing(self) -> list[str]:
+        """Ongoing games, except those against the owner (a correspondence game can last for weeks)."""
         r = self.get("/api/account/playing", params={"nb": 50})
         r.raise_for_status()
-        return [g["gameId"] for g in r.json().get("nowPlaying", [])]
+        return [g["gameId"] for g in r.json().get("nowPlaying", [])
+                if (g.get("opponent") or {}).get("id", "").lower() != self.a.owner.lower()]
 
     def online(self, names: list[str]) -> set[str]:
         up = set()
@@ -123,6 +127,7 @@ class Challenger:
         i = 0
         limited = 0  # consecutive HTTP 429s
         t0 = time.time()
+        offline = False
         while len(self.games) < self.a.games:
             if time.time() - t0 > self.a.max_minutes * 60:
                 log(f"stopping: {self.a.max_minutes} minute limit for new challenges reached")
@@ -140,7 +145,14 @@ class Challenger:
             if not candidates:
                 log("stopping: no bots left to challenge")
                 break
-            up = self.online(candidates)
+            up = self.online([self.a.me, *candidates])
+            if self.a.me.lower() not in up:  # lichess-bot is down or reconnecting: an accepted game would be lost
+                if not offline:
+                    log(f"{self.a.me} is offline; waiting for lichess-bot")
+                offline = True
+                time.sleep(15)
+                continue
+            offline = False
             candidates = [b for b in candidates if b.lower() in up]
             if not candidates:
                 log("stopping: none of the remaining bots are online")
@@ -167,6 +179,11 @@ class Challenger:
                     what = (f"{self.a.me} has played its 100 bot games for now; more in "
                             f"{secs // 3600}h{secs % 3600 // 60:02d}m (at {back:%H:%M} UTC)")
                     reserve = 30 * 60  # after waiting, keep at least 30 minutes to play
+                    if self.a.next_file:  # the caller comes back then, with a fresh opponent list
+                        with open(self.a.next_file, "w") as f:
+                            f.write(f"{int(time.time()) + secs}\n")
+                        log(f"stopping: {what}")
+                        break
                 else:
                     what = f"rate limited (HTTP 429: {msg[:120]})"
                 if secs + 30 + reserve > left or limited > 5:
@@ -211,6 +228,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("bots", nargs="+", help="bot usernames to challenge, in order of preference")
     ap.add_argument("--me", default="KunaBot", help="our bot's username (for the results table)")
+    ap.add_argument("--owner", default="kunakunakuna", help="games against this user don't count towards --parallel")
+    ap.add_argument("--next-file", help="when out of daily bot games: write when they're back (Unix time) here and stop")
     ap.add_argument("--games", type=int, default=4, help="games to start in total")
     ap.add_argument("--parallel", type=int, default=2, help="max games at once (keep below lichess-bot's concurrency)")
     ap.add_argument("--rated", action="store_true", help="rated games (default casual)")

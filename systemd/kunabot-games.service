@@ -1,0 +1,16 @@
+[Unit]
+Description=KunaBot's daily rated games against other bots
+# Stopped and restarted together with the bot that plays the games
+PartOf=kunabot.service
+After=kunabot.service
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=__REPO__/daily_games.sh
+Environment=PYTHONUNBUFFERED=1
+Restart=always
+RestartSec=60
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target kunabot.service

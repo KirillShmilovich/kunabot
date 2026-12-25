@@ -1,0 +1,19 @@
+[Unit]
+Description=KunaBot on Lichess (lichess-bot playing with Pawn)
+# Never give up restarting, however often it fails
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=__REPO__/run_bot.sh --config __REPO__/.deps/config-always-on.yml --disable_auto_logging
+Environment=COLUMNS=160 PYTHONUNBUFFERED=1
+Restart=always
+RestartSec=10
+# lichess-bot shuts down on SIGINT, not SIGTERM
+KillSignal=SIGINT
+KillMode=mixed
+TimeoutStopSec=30
+# No sudo for the bot, its engine or their dependencies
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

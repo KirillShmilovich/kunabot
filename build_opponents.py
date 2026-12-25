@@ -26,7 +26,7 @@ def main() -> None:
     ap.add_argument("--below", type=int, default=400, help="how far below our blitz rating to go")
     ap.add_argument("--above", type=int, default=500, help="how far above our blitz rating to go")
     ap.add_argument("--min-games", type=int, default=300, help="minimum blitz games (skip inactive/new bots)")
-    ap.add_argument("--max", type=int, default=100, help="list length (users/status takes 100 ids per request)")
+    ap.add_argument("--max", type=int, default=99, help="list length (users/status takes 100 ids per request, one is ours)")
     ap.add_argument("--exclude", nargs="*", default=[], help="bot names to leave out")
     ap.add_argument("--exclude-logs", nargs="*", default=[], help="challenge_bots.py logs: leave out bots that refused")
     a = ap.parse_args()

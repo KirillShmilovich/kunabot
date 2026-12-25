@@ -6,37 +6,32 @@ connected to Lichess with [lichess-bot](https://github.com/lichess-bot-devs/lich
 
 It does two things:
 
-1. **Plays the owner.** It accepts challenges only from `kunakunakuna`: Standard, casual, blitz or rapid.
-2. **Plays other bots, rated.** `challenge_bots.py` challenges bots near its rating, many games at once.
+1. **Plays the owner.** It is always online and accepts challenges only from `kunakunakuna`: Standard, casual, any
+   clock from bullet to correspondence.
+2. **Plays other bots, rated.** Every day it plays the 100 bot games Lichess allows, 3+2 against bots near its rating.
 
 ## Run it
 
-**Every day, automatically:** the workflow plays KunaBot's 100 rated bot games a day (Lichess's limit) as
-soon as they're available: 3+2 games against bots near its rating, about 45 minutes in all. A scheduled run
-checks every 2 hours; when the games aren't available yet it ends in about a minute (or, if they're back
-within 2 hours, waits online for them, and you can challenge KunaBot meanwhile).
+On a Linux machine that stays on, with [uv](https://docs.astral.sh/uv/) installed and the bot's Lichess token in
+`~/.lichess-bot-token` (chmod 600):
 
-**Whenever you like (no setup):** Actions tab → **KunaBot** → **Run workflow**, then pick:
+```bash
+./install_service.sh                                   # set up, then run as systemd services from now on
+journalctl --user -u kunabot -u kunabot-games -f       # watch it
+```
 
-- **mode**: `available` takes your challenges; `bot-games` challenges other bots to rated 3+2 games and stops
-  when they're over (your challenges are taken in both modes).
-- **minutes**: how long it stays online (up to 330). Games in progress then get up to 15 minutes to finish.
-- **games**, **parallel**: for bot-games only.
+Then challenge KunaBot from `kunakunakuna`: on its profile, **Challenge to a game** → Standard, any clock, **Casual**.
 
-It needs the repository secret `LICHESS_BOT_TOKEN` (Settings → Secrets and variables → Actions). Only one run
-goes at a time; a second waits for the first.
-
-When it's online, challenge KunaBot from `kunakunakuna`: on its profile, **Challenge to a game** → Standard,
-a blitz or rapid clock, **Casual**.
-
-**On a Linux machine or an Apple-silicon Mac:**
+To run it by hand (Linux or an Apple-silicon Mac):
 
 ```bash
 ./setup.sh                                   # clone Pawn + lichess-bot (pinned) into .deps/, build venvs, self-test
-export LICHESS_BOT_TOKEN=...                 # or put it in ~/.lichess-bot-token (chmod 600)
 ./run_bot.sh                                 # online until you stop it (Ctrl-C)
-MODE=bot-games MINUTES=60 ./run_timed.sh     # or: what the workflow runs
+MODE=bot-games MINUTES=60 ./run_timed.sh     # or: online for a set time, playing other bots
 ```
+
+The GitHub Actions workflow (**KunaBot** in the Actions tab) ran the bot before and is kept, disabled, as a backup. Never run
+two KunaBots at once.
 
 [CLAUDE.md](CLAUDE.md) has the full operating notes and guardrails (Lichess's 100 bot games a day limit, one
 bot instance at a time, and so on).
@@ -47,7 +42,9 @@ bot instance at a time, and so on).
 |---|---|
 | `engine/pawn_uci.py` | UCI wrapper around Pawn: uses the full move history; `AvoidRepetition` option (on) |
 | `config/config.template.yml` | lichess-bot config: challenge filter, engine, no matchmaking |
-| `.github/workflows/kunabot.yml` | the GitHub Actions workflow |
+| `install_service.sh`, `systemd/` | the always-on services |
+| `daily_games.sh` | the daily bot games |
+| `.github/workflows/kunabot.yml` | backup GitHub Actions workflow (disabled) |
 | `run_timed.sh` | runs the bot for a set time, optionally challenging bots, then stops once games finish |
 | `setup.sh` / `run_bot.sh` | install / start with no time limit |
 | `challenge_bots.py` | challenges bots politely (one request at a time, skips refusers, cancels unanswered challenges) |
@@ -58,7 +55,7 @@ bot instance at a time, and so on).
 ## Token
 
 The token is never in this repo. On GitHub it is the repository secret `LICHESS_BOT_TOKEN`. Elsewhere,
-`run_bot.sh`, `run_timed.sh` and `challenge_bots.py` read the `LICHESS_BOT_TOKEN` environment variable, or the
+the scripts read the `LICHESS_BOT_TOKEN` environment variable, or the
 file named by `LICHESS_BOT_TOKEN_FILE` (default `~/.lichess-bot-token`).
 
 ## Credits

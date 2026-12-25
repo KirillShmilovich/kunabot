@@ -33,6 +33,9 @@ uv pip install -q --python "$DEPS/lichess-bot/venv/bin/python" -r "$DEPS/lichess
 
 echo "== config"
 sed -e "s|__REPO__|$REPO|g" -e "s|__DEPS__|$DEPS|g" "$REPO/config/config.template.yml" > "$DEPS/config.yml"
+# The always-on service (install_service.sh): on a lost connection, reconnect and resume games instead of waiting for them to end.
+sed 's/^quit_after_all_games_finish: true/quit_after_all_games_finish: false/' "$DEPS/config.yml" > "$DEPS/config-always-on.yml"
+grep -q '^quit_after_all_games_finish: false' "$DEPS/config-always-on.yml"
 chmod +x "$REPO/engine/pawn_uci.py"
 
 echo "== quick check"

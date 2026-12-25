@@ -54,3 +54,8 @@ a recorded result: **+631 =199 −647**. Blitz went from a high of about 1670 to
 | 1600–1799 | 34% (457) |
 | 1800–1999 | 10% (258) |
 | 2000+ | 0% (11) |
+
+## 2026-12-25: last run on GitHub Actions
+
+99 rated 3+2 games with a result: **+34 =15 −50**. Blitz 1583 → 1552. From here on the games are played by the always-on
+service (`daily_games.sh`).
