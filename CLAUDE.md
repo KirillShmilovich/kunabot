@@ -11,27 +11,14 @@ challenges KunaBot accepts. This repo is public: keep secrets and anything priva
 ## Running the bot: GitHub Actions (the normal way)
 
 The workflow `.github/workflows/kunabot.yml` runs the bot on a GitHub runner (free for this public repo).
-
-**Watcher (`watcher/worker.js`):** a Cloudflare Worker, `kunabot-watcher`, in the owner's Cloudflare account. It runs
-every minute and starts this workflow:
-
-- `available` for 30 minutes, when kunakunakuna has a challenge to KunaBot waiting and no run is active. The bot
-  connects in about 20 seconds, sees the waiting challenge and accepts or declines it itself. The owner has to keep
-  the challenge page open: Lichess marks a live challenge offline about 20 seconds after they leave.
-- `bot-games` with 100 games, about 24 hours after the last play-through (checked every 5 minutes).
-
-It reads the workflow's `run-name` (the mode), so keep that line. Its secrets are set in the Cloudflare dashboard
-(kunabot-watcher → Settings → Variables and Secrets): `LICHESS_TOKEN` (KunaBot, only `challenge:read`) and
-`GITHUB_TOKEN` (fine-grained, this repo only, Actions read and write). Its logs are in the dashboard under
-Observability. Pushing here does **not** deploy it: run `npx wrangler deploy` in `watcher/`, or upload worker.js
-through a Cloudflare connector with `keep_bindings: ["secret_text"]`, or the secrets are lost. To stop only the
-watcher, remove its Cron Trigger.
-
-**Backup schedule:** GitHub's own `cron` tries `bot-games` every 2 hours at :47, but GitHub really starts only 1-4 of
-those a day, hours late. A run plays KunaBot's 100 bot games when they are available (about 45 minutes). If they
-come back within about 2 hours (Lichess's 429 says when), it waits online, then plays. Otherwise it ends in about a
-minute. To pause everything: Actions tab → KunaBot → ⋯ → Disable workflow (the watcher respects that). GitHub
-disables workflows in a public repo after 60 days with no commits; the watcher undoes that.
+**Schedule:** every 2 hours at :47 (`cron` in the workflow) a run in `bot-games` mode (100 games, 8 at a time,
+at most 180 minutes) tries to use KunaBot's 100 bot games. If they are available it plays them (about 45
+minutes). If they come back within about 2 hours (Lichess's 429 says when), it waits online, then plays.
+Otherwise it ends in about a minute, so most scheduled runs are short. One play-through a day, whenever the
+window reopens. Why not once a day: GitHub can start scheduled runs hours late (the first one was 9 hours
+late), and since the window starts with the first game, a late run pushes the next window past the next
+day's attempt. To pause: Actions tab → KunaBot → ⋯ → Disable workflow. GitHub disables schedules in a public
+repo after 60 days with no commits; any push (or "Enable workflow") restarts it.
 
 **Manual runs:** the owner starts one from the repo's Actions tab ("KunaBot" → "Run workflow"); Claude can
 start one too. Inputs:
@@ -95,7 +82,6 @@ Tests (offline, no token):
 .deps/lichess-bot/venv/bin/python tests/uci_selftest.py --games 10     # handshake, mate-in-one, games vs random
 .deps/pawn/.venv/bin/python tests/repetition_test.py                    # avoid-repetition uses the full move history
 .deps/lichess-bot/venv/bin/python tests/test_lichess_http.py              # retries
-node --test tests/watcher.test.mjs                                      # the watcher, with a fake Lichess and GitHub
 (cd .deps/lichess-bot && venv/bin/python -m pytest -q -s -p no:cacheprovider ../../tests/test_lichess_bot_e2e.py)
 ```
 
@@ -136,7 +122,6 @@ Rated, bullet, classical, correspondence, variants and anyone else are declined 
 | `config/config.template.yml` | lichess-bot config; setup.sh fills in paths → `.deps/config.yml` |
 | `setup.sh`, `run_bot.sh` | install / start lichess-bot with no time limit |
 | `challenge_bots.py`, `build_opponents.py` | rated bot-vs-bot games |
-| `watcher/` | Cloudflare Worker that starts the workflow for the owner's challenges and the daily games |
 | `lichess_http.py` | Lichess GETs with retries |
 | `tests/` | offline checks |
 | `docs/results.md` | results so far; append new runs there |

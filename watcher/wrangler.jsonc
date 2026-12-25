@@ -1,9 +1,0 @@
-{
-  "name": "kunabot-watcher",
-  "main": "worker.js",
-  "compatibility_date": "2026-12-01",
-  "workers_dev": false, // no public URL: it only runs on its schedule
-  "preview_urls": false,
-  "triggers": { "crons": ["* * * * *"] },
-  "observability": { "enabled": true }
-}
